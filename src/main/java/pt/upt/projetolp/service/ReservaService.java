@@ -159,6 +159,167 @@ public class ReservaService {
 
         return converterDados(reservaRepository.save(reserva));
     }
+    
+
+    // US10 - Reatribuir reserva
+    public ReservaDados reatribuirReserva(Long idReserva) {
+
+        Reserva reserva = procurarReserva(idReserva);
+
+        if (!"ATIVA".equals(reserva.getEstado())) {
+            throw new IllegalStateException(
+                    "Apenas reservas ativas podem ser reatribuidas!");
+        }
+
+        LocalDateTime inicio = reserva.getDataInicio();
+        LocalDateTime fim = reserva.getDataFim();
+
+        Espaco espaco = reserva.getEspaco();
+
+        List<Equipamento> equipamentos =
+                new ArrayList<>(reserva.getEquipamentos());
+
+        Espaco novoEspaco = espaco;
+
+        List<Equipamento> novosEquipamentos =
+                new ArrayList<>();
+
+        // Verificar recursos indisponiveis
+        boolean espacoIndisponivel = espaco != null
+                && !"DESOCUPADO".equals(espaco.getEstado());
+
+        boolean equipamentoIndisponivel = equipamentos.stream()
+                .anyMatch(e -> !"DISPONIVEL".equals(e.getEstado()));
+
+        if (!espacoIndisponivel && !equipamentoIndisponivel) {
+            throw new IllegalStateException(
+                    "Todos os recursos da reserva estao disponiveis!");
+        }
+
+        // Procurar espaco alternativo
+        if (espacoIndisponivel) {
+
+            novoEspaco = null;
+
+            List<Espaco> alternativas = entityManager.createQuery(
+                    "SELECT e FROM Espaco e WHERE e.id <> :id "
+                    + "AND e.tipo = :tipo "
+                    + "AND e.lotacaoMaxima >= :lotacao "
+                    + "AND e.estado = 'DESOCUPADO' "
+                    + "ORDER BY e.id", Espaco.class)
+                    .setParameter("id", espaco.getId())
+                    .setParameter("tipo", espaco.getTipo())
+                    .setParameter("lotacao", espaco.getLotacaoMaxima())
+                    .getResultList();
+
+            for (Espaco alternativa : alternativas) {
+
+                // Verificar horario de funcionamento
+                if (!inicio.toLocalDate().equals(fim.toLocalDate())
+                        || inicio.toLocalTime().isBefore(
+                                alternativa.getHoraAbertura())
+                        || fim.toLocalTime().isAfter(
+                                alternativa.getHoraFecho())) {
+                    continue;
+                }
+
+                // Verificar conflitos
+                boolean conflito = reservaRepository
+                        .findByEspacoId(alternativa.getId())
+                        .stream()
+                        .anyMatch(r -> existeConflito(
+                                r, inicio, fim, idReserva));
+
+                if (!conflito) {
+                    novoEspaco = alternativa;
+                    break;
+                }
+            }
+
+            // Cancelar se nao existir alternativa
+            if (novoEspaco == null) {
+
+                reserva.setEstado("CANCELADA");
+
+                reserva.setMotivoCancelamento(
+                        "Espaco indisponivel sem alternativa");
+
+                return converterDados(
+                        reservaRepository.save(reserva));
+            }
+        }
+
+        // Verificar equipamentos
+        for (Equipamento equipamento : equipamentos) {
+
+            if ("DISPONIVEL".equals(equipamento.getEstado())) {
+                novosEquipamentos.add(equipamento);
+                continue;
+            }
+
+            Equipamento substituto = null;
+
+            // Procurar equipamentos da mesma categoria
+            List<Equipamento> alternativas = entityManager.createQuery(
+                    "SELECT e FROM Equipamento e WHERE e.id <> :id "
+                    + "AND e.categoria = :categoria "
+                    + "AND e.estado = 'DISPONIVEL' "
+                    + "ORDER BY e.id", Equipamento.class)
+                    .setParameter("id", equipamento.getId())
+                    .setParameter("categoria", equipamento.getCategoria())
+                    .getResultList();
+
+            for (Equipamento alternativa : alternativas) {
+
+                // Evitar equipamentos duplicados
+                if (equipamentos.contains(alternativa)
+                        || novosEquipamentos.contains(alternativa)) {
+                    continue;
+                }
+
+                // Verificar conflitos
+                boolean conflito = reservaRepository
+                        .findByEquipamentos_Id(alternativa.getId())
+                        .stream()
+                        .anyMatch(r -> existeConflito(
+                                r, inicio, fim, idReserva));
+
+                if (!conflito) {
+                    substituto = alternativa;
+                    break;
+                }
+            }
+
+            // Cancelar se nao existir alternativa
+            if (substituto == null) {
+
+                reserva.setEstado("CANCELADA");
+
+                reserva.setMotivoCancelamento(
+                        "Equipamento indisponivel sem alternativa");
+
+                return converterDados(
+                        reservaRepository.save(reserva));
+            }
+
+            novosEquipamentos.add(substituto);
+        }
+
+        // Validar recursos finais
+        verificarDisponibilidade(
+                novoEspaco, novosEquipamentos,
+                inicio, fim, idReserva);
+
+        // Atualizar reserva
+        reserva.setEspaco(novoEspaco);
+        reserva.setEquipamentos(novosEquipamentos);
+        reserva.setMotivoCancelamento(null);
+
+        return converterDados(reservaRepository.save(reserva));
+    }
+
+
+    
 
     // Procurar reserva
     private Reserva procurarReserva(Long id) {

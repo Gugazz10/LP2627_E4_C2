@@ -86,6 +86,16 @@ public class ReservaController {
         return ResponseEntity.noContent().build();
     }
 
+    // US10 - Reatribuir reserva
+    @PostMapping("/{id}/reatribuicao")
+    public ResponseEntity<ReservaDados> reatribuirReserva(
+            @PathVariable("id") Long id) {
+
+        return ResponseEntity.ok(
+                reservaService.reatribuirReserva(id));
+    }
+    
+
     // Dados recebidos no pedido
     public record ReservaPedido(
             Long idUtilizador,
