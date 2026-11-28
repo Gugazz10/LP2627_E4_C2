@@ -22,6 +22,9 @@ public class Reserva {
 
 	@Column(nullable = false)
 	private String estado = "ATIVA";
+	
+	@Column
+	private String motivoCancelamento;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "utilizador_id", nullable = false)
@@ -85,9 +88,12 @@ public class Reserva {
 	public List<Equipamento> getEquipamentos() {
 		return equipamentos;
 	}
+	
+	public String getMotivoCancelamento() {
+	    return motivoCancelamento;
+	}
 
-
-
+	
 	public void setDatas(LocalDateTime inicio, LocalDateTime fim) {
 
 		if (inicio == null || fim == null || !inicio.isBefore(fim)) {
@@ -99,13 +105,19 @@ public class Reserva {
 	}
 
 	public void setEstado(String estado) {
-
-		if (!"ATIVA".equals(estado) && !"CANCELADA".equals(estado)) {
-			throw new IllegalArgumentException("Estado da reserva invalido.");
-		}
-
-		this.estado = estado;
+	
+	    if (!"ATIVA".equals(estado)
+	            && !"CANCELADA".equals(estado)
+	            && !"EM_UTILIZACAO".equals(estado)
+	            && !"CONCLUIDA".equals(estado)
+	            && !"EM_ATRASO".equals(estado)) {
+	
+	        throw new IllegalArgumentException("Estado da reserva invalido.");
+	    }
+	
+	    this.estado = estado;
 	}
+
 
 	public void setUtilizador(Utilizador utilizador) {
 
@@ -155,6 +167,10 @@ public class Reserva {
 		for (Equipamento equipamento : novos) {
 			addEquipamento(equipamento);
 		}
+	}
+	
+	public void setMotivoCancelamento(String motivoCancelamento) {
+	    this.motivoCancelamento = motivoCancelamento;
 	}
 
 	@Override
