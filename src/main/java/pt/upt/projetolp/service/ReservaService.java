@@ -319,6 +319,24 @@ public class ReservaService {
     }
 
 
+
+	 // US15 - Identificar devolucoes em atraso
+	 @Transactional(readOnly = true)
+	 public List<ReservaDados> listarDevolucoesEmAtraso() {
+	
+	     LocalDateTime agora = LocalDateTime.now();
+	
+	     List<String> estados = List.of(
+	             "EM_UTILIZACAO", "EM_ATRASO");
+	
+	     return reservaRepository
+	             .findByEstadoInAndDataFimBeforeOrderByDataFimAsc(
+	                     estados, agora)
+	             .stream()
+	             .map(this::converterDados)
+	             .toList();
+	 }
+
     
 
     // Procurar reserva

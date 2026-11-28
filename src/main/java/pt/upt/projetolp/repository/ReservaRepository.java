@@ -1,6 +1,7 @@
 package pt.upt.projetolp.repository;
 
 import java.util.List;
+import java.time.LocalDateTime;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -17,5 +18,7 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     List<Reserva> findByEspacoId(Long espacoId);
 
     List<Reserva> findByEquipamentos_Id(Long equipamentoId);
+
+    List<Reserva> findByEstadoInAndDataFimBeforeOrderByDataFimAsc(List<String> estados, LocalDateTime agora);
 
 }

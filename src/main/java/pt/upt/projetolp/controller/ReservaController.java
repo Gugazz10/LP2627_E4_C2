@@ -95,6 +95,15 @@ public class ReservaController {
                 reservaService.reatribuirReserva(id));
     }
     
+    
+
+	 // US15 - Listar devolucoes em atraso
+	 @GetMapping("/atrasos")
+	 public List<ReservaDados> listarDevolucoesEmAtraso() {
+	
+	     return reservaService.listarDevolucoesEmAtraso();
+	 }
+
 
     // Dados recebidos no pedido
     public record ReservaPedido(
