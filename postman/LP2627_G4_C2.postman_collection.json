@@ -1,0 +1,483 @@
+{
+  "info": {
+    "_postman_id": "de68e3b7-7aa1-4ae9-ad68-887ae9dbe0ff",
+    "name": "LP2627 - Grupo 4 - Componente 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59457015",
+    "_collection_link": "https://go.postman.co/collection/59457015-de68e3b7-7aa1-4ae9-ad68-887ae9dbe0ff?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Reservas",
+      "item": [
+        {
+          "name": "Listar reservas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar lista de reservas\r\npm.test(\"Resposta em formato de lista\", function () {\r\n    pm.expect(pm.response.json()).to.be.an(\"array\");\r\n});\r\n\r\n// Verificar reservas ativas\r\npm.test(\"Todas as reservas estao ativas\", function () {\r\n    pm.response.json().forEach(function (reserva) {\r\n        pm.expect(reserva.estado).to.eql(\"ATIVA\");\r\n    });\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar todas as reservas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar lista de reservas\r\npm.test(\"Resposta em formato de lista\", function () {\r\n    pm.expect(pm.response.json()).to.be.an(\"array\");\r\n});\r\n\r\n// Verificar dados das reservas\r\npm.test(\"Reservas com ID e estado\", function () {\r\n    pm.response.json().forEach(function (reserva) {\r\n        pm.expect(reserva).to.have.property(\"id\");\r\n        pm.expect(reserva).to.have.property(\"estado\");\r\n    });\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/todas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "todas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar reserva por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar ID da reserva\r\npm.test(\"ID da reserva correto\", function () {\r\n    const id = Number(pm.request.url.path.slice(-1)[0]);\r\n    pm.expect(pm.response.json().id).to.eql(id);\r\n});\r\n\r\n// Verificar dados da reserva\r\npm.test(\"Dados da reserva presentes\", function () {\r\n    const reserva = pm.response.json();\r\n\r\n    pm.expect(reserva).to.have.property(\"estado\");\r\n    pm.expect(reserva).to.have.property(\"dataInicio\");\r\n    pm.expect(reserva).to.have.property(\"dataFim\");\r\n    pm.expect(reserva).to.have.property(\"idUtilizador\");\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 201\", function () {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\n// Verificar ID da reserva\r\npm.test(\"Reserva criada com ID\", function () {\r\n    pm.expect(pm.response.json().id).to.be.a(\"number\");\r\n});\r\n\r\n// Verificar estado da reserva\r\npm.test(\"Reserva criada como ATIVA\", function () {\r\n    pm.expect(pm.response.json().estado).to.eql(\"ATIVA\");\r\n});\r\n\r\n// Verificar utilizador associado\r\npm.test(\"Utilizador correto\", function () {\r\n    const pedido = JSON.parse(pm.request.body.raw);\r\n    pm.expect(pm.response.json().idUtilizador)\r\n        .to.eql(pedido.idUtilizador);\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"idUtilizador\": 1,\r\n    \"idEspaco\": 1,\r\n    \"idsEquipamentos\": [1],\r\n    \"dataInicio\": \"2026-12-01T10:00:00\",\r\n    \"dataFim\": \"2026-12-01T12:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar data de inicio\r\npm.test(\"Data de inicio atualizada\", function () {\r\n    const pedido = JSON.parse(pm.request.body.raw);\r\n    pm.expect(pm.response.json().dataInicio)\r\n        .to.eql(pedido.dataInicio);\r\n});\r\n\r\n// Verificar data de fim\r\npm.test(\"Data de fim atualizada\", function () {\r\n    const pedido = JSON.parse(pm.request.body.raw);\r\n    pm.expect(pm.response.json().dataFim)\r\n        .to.eql(pedido.dataFim);\r\n});\r\n\r\n// Verificar estado da reserva\r\npm.test(\"Reserva continua ativa\", function () {\r\n    pm.expect(pm.response.json().estado).to.eql(\"ATIVA\");\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"dataInicio\": \"2026-12-01T14:00:00\",\r\n    \"dataFim\": \"2026-12-01T16:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 204\", function () {\r\n    pm.response.to.have.status(204);\r\n});\r\n\r\n// Verificar resposta vazia\r\npm.test(\"Resposta sem conteudo\", function () {\r\n    pm.expect(pm.response.text()).to.eql(\"\");\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US10 - Reatribuir reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar estado da reserva\r\npm.test(\"Reserva continua ativa\", function () {\r\n    pm.expect(pm.response.json().estado).to.eql(\"ATIVA\");\r\n});\r\n\r\n// Verificar substituicao do equipamento\r\npm.test(\"Equipamento indisponivel substituido\", function () {\r\n    pm.expect(pm.response.json().idsEquipamentos)\r\n        .not.to.include(1);\r\n});\r\n\r\n// Verificar motivo de cancelamento\r\npm.test(\"Reserva nao cancelada\", function () {\r\n    pm.expect(pm.response.json().motivoCancelamento)\r\n        .to.eql(null);\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}\t/api/reservas/2/reatribuicao",
+              "host": [
+                "{{baseUrl}}\t"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "2",
+                "reatribuicao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US15 - Devoluções em atraso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar lista de reservas\r\npm.test(\"Resposta em formato de lista\", function () {\r\n    pm.expect(pm.response.json()).to.be.an(\"array\");\r\n});\r\n\r\n// Verificar estados das reservas\r\npm.test(\"Estados validos para atraso\", function () {\r\n    pm.response.json().forEach(function (reserva) {\r\n        pm.expect(reserva.estado)\r\n            .to.be.oneOf([\"EM_UTILIZACAO\", \"EM_ATRASO\"]);\r\n    });\r\n});\r\n\r\n// Verificar prazo de devolucao\r\npm.test(\"Datas de devolucao ultrapassadas\", function () {\r\n    pm.response.json().forEach(function (reserva) {\r\n        pm.expect(new Date(reserva.dataFim).getTime())\r\n            .to.be.below(Date.now());\r\n    });\r\n});\r\n\r\n// Verificar reserva de teste\r\npm.test(\"Reserva em atraso identificada\", function () {\r\n    const ids = pm.response.json().map(r => r.id);\r\n    pm.expect(ids).to.include(1);\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/atrasos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "atrasos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Utilizadores",
+      "item": []
+    },
+    {
+      "name": "Espaços",
+      "item": []
+    },
+    {
+      "name": "Equipamentos",
+      "item": []
+    },
+    {
+      "name": "Levantamentos e devoluções",
+      "item": []
+    },
+    {
+      "name": "Avarias e manutenção",
+      "item": []
+    },
+    {
+      "name": "Testes de validação",
+      "item": [
+        {
+          "name": "Criar reserva - Datas invalidas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 400\", function () {\r\n    pm.response.to.have.status(400);\r\n});\r\n\r\n// Verificar mensagem de erro\r\npm.test(\"Datas invalidas identificadas\", function () {\r\n    pm.expect(pm.response.json().erro)\r\n        .to.eql(\"Datas da reserva invalidas!\");\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"idUtilizador\": 1,\r\n    \"idEspaco\": 1,\r\n    \"idsEquipamentos\": [1],\r\n    \"dataInicio\": \"2026-12-03T16:00:00\",\r\n    \"dataFim\": \"2026-12-03T14:00:00\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar reserva - ID inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar reserva - Conflito de horarios",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"idUtilizador\": 1,\r\n    \"idEspaco\": 1,\r\n    \"idsEquipamentos\": [1],\r\n    \"dataInicio\": \"2026-12-02T11:00:00\",\r\n    \"dataFim\": \"2026-12-02T13:00:00\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US10 - Cancelamento sem alternativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar cancelamento\r\npm.test(\"Reserva cancelada\", function () {\r\n    pm.expect(pm.response.json().estado)\r\n        .to.eql(\"CANCELADA\");\r\n});\r\n\r\n// Verificar motivo de cancelamento\r\npm.test(\"Motivo de cancelamento correto\", function () {\r\n    pm.expect(pm.response.json().motivoCancelamento)\r\n        .to.eql(\"Equipamento indisponivel sem alternativa\");\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/1/reatribuicao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "1",
+                "reatribuicao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US10 - Recursos disponiveis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 409\", function () {\r\n    pm.response.to.have.status(409);\r\n});\r\n\r\n// Verificar mensagem de erro\r\npm.test(\"Recursos disponiveis identificados\", function () {\r\n    pm.expect(pm.response.json().erro)\r\n        .to.eql(\"Todos os recursos da reserva estao disponiveis!\");\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/1/reatribuicao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "1",
+                "reatribuicao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US15 - Excluir reservas devolvidas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US15 - Excluir reservas nao levantadas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "\r\n// Verificar codigo HTTP\r\npm.test(\"Estado HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\n// Verificar reserva nao levantada\r\npm.test(\"Reserva nao levantada excluida\", function () {\r\n    const ids = pm.response.json().map(r => r.id);\r\n    pm.expect(ids).not.to.include(1);\r\n});\r\n\r\n// Verificar estados das reservas\r\npm.test(\"Nenhuma reserva ativa na lista\", function () {\r\n    pm.response.json().forEach(function (reserva) {\r\n        pm.expect(reserva.estado).not.to.eql(\"ATIVA\");\r\n    });\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/atrasos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "atrasos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    }
+  ]
+}

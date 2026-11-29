@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Configuracao local da base de dados
+/src/main/resources/application.properties
