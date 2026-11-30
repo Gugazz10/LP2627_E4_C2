@@ -112,18 +112,21 @@ public class Equipamento {
         this.descricao = descricao;
     }
 
+
     public void setEstado(String estado) {
 
-        if (!"DISPONIVEL".equals(estado) &&
-            !"EM_USO".equals(estado) &&
-            !"INATIVO".equals(estado)) {
+    	if (!"DISPONIVEL".equals(estado) &&
+    			!"EM_USO".equals(estado) &&
+    			!"INATIVO".equals(estado) &&
+    			!"LEVANTADO".equals(estado)) {
 
-            throw new IllegalArgumentException(
-                "Estado invalido.");
-        }
+    		throw new IllegalArgumentException(
+    				"Estado invalido.");
+    	}
 
-        this.estado = estado;
+    	this.estado = estado;
     }
+
 
     @Override
     public String toString() {
