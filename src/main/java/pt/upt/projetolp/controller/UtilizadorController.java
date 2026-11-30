@@ -3,6 +3,10 @@ package pt.upt.projetolp.controller;
 import java.net.URI;
 import java.util.List;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +33,7 @@ public class UtilizadorController {
     }
 
     @PostMapping
-    public ResponseEntity<UtilizadorDados> criar(@RequestBody UtilizadorPedido pedido) {
+    public ResponseEntity<UtilizadorDados> criar(@Valid @RequestBody UtilizadorPedido pedido) {
         UtilizadorDados criado = utilizadorService.criar(pedido.nome(), pedido.email(), pedido.tipo());
 
         URI location = URI.create("/api/utilizadores/" + criado.id());
@@ -48,7 +52,12 @@ public class UtilizadorController {
         utilizadorService.inativar(id);
     }
 
-    public record UtilizadorPedido (String nome, String email, String tipo){
+    public record UtilizadorPedido (
+            @NotBlank (message = "Nome obrigatorio") String nome,
+            @NotBlank (message = "Email obrigatorio")
+            @Email (message = "Email invalido") String email,
+            @NotBlank (message = "Tipo obrigatorio") String tipo){
+
 
     }
 
