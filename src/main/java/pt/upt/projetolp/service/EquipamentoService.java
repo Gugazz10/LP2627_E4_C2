@@ -20,7 +20,7 @@ public class EquipamentoService {
 
     // Listar todos os equipamentos
     public List<Equipamento> listarEquipamentos() {
-        return equipamentoRepository.findByEstadoNot("INATIVO");
+        return equipamentoRepository.findByEstadoNotIn(List.of("INATIVO", "EM_MANUTENCAO"));
     }
     
     // Procurar equipamento pelo ID

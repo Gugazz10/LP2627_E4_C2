@@ -9,4 +9,6 @@ public interface EquipamentoRepository
         extends JpaRepository<Equipamento, Long> {
 
     List<Equipamento> findByEstadoNot(String estado);
+
+    List<Equipamento> findByEstadoNotIn(List<String> estados);
 }

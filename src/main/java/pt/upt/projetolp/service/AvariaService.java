@@ -1,17 +1,17 @@
 package pt.upt.projetolp.service;
 
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
-import pt.upt.projetolp.entity.Avaria;
-import pt.upt.projetolp.entity.Equipamento;
-import pt.upt.projetolp.entity.Espaco;
-import pt.upt.projetolp.entity.Utilizador;
+import pt.upt.projetolp.entity.*;
 import pt.upt.projetolp.repository.AvariaRepository;
+import pt.upt.projetolp.repository.ReservaRepository;
 import pt.upt.projetolp.repository.EquipamentoRepository;
 import pt.upt.projetolp.repository.EspacoRepository;
 import pt.upt.projetolp.repository.UtilizadorRepository;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -22,12 +22,15 @@ public class AvariaService {
     private final EspacoRepository espacoRepository;
     private final EquipamentoRepository equipamentoRepository;
 
+    private final ReservaRepository reservaRepository;
+
     public AvariaService(AvariaRepository avariaRepository, UtilizadorRepository utilizadorRepository,
-                         EspacoRepository espacoRepository, EquipamentoRepository equipamentoRepository){
+                         EspacoRepository espacoRepository, EquipamentoRepository equipamentoRepository, ReservaRepository reservaRepository){
         this.avariaRepository =avariaRepository;
         this.utilizadorRepository = utilizadorRepository;
         this.espacoRepository = espacoRepository;
         this.equipamentoRepository = equipamentoRepository;
+        this.reservaRepository = reservaRepository;
 
     }
 
@@ -51,6 +54,40 @@ public class AvariaService {
         return converterDados(avariaRepository.save(avaria));
     }
 
+    @Transactional
+    public ManutencaoDados colocarEmManutencao (Long idAvaria)
+    {
+        Avaria avaria = procurarEntidade(idAvaria);
+
+        if(!"ABERTA".equals(avaria.getEstado())){
+            throw new IllegalStateException("Apenas avarias abertas podem bloquear o recurso");
+        }
+
+        List<Reserva> reservas;
+
+        if (avaria.getEquipamento() !=null) {
+            Equipamento equipamento = avaria.getEquipamento();
+            equipamento.setEstado("EM_MANUTENCAO");
+            reservas = reservaRepository.findByEquipamentos_Id(equipamento.getId());
+
+        } else {
+            Espaco espaco = avaria.getEspaco();
+            espaco.setEstado("EM_MANUTENCAO");
+            reservas = reservaRepository.findByEspacoId(espaco.getId());
+        }
+
+        List<Long> emConflito = new ArrayList<>();
+        LocalDateTime agora = LocalDateTime.now();
+
+        for (Reserva reserva: reservas){
+            if ("ATIVA".equals(reserva.getEstado()) && reserva.getDataFim().isAfter(agora)){
+                reserva.setEstado("EM_CONFLITO");
+                emConflito.add(reserva.getId());
+            }
+        }
+
+        return new ManutencaoDados(avaria.getId(), "EM_MANUTENCAO", emConflito);
+    }
     private AvariaDados converterDados(Avaria a) {
         return new AvariaDados(
                 a.getId(),
@@ -78,6 +115,12 @@ public class AvariaService {
     public AvariaDados procurar (Long id){
         return converterDados(procurarEntidade(id));
     }
+
+    public record ManutencaoDados (
+            Long idAvaria,
+            String estadoRecurso,
+            List<Long> reservasEmConflito
+    ){}
 
     public record AvariaDados(
             Long id,

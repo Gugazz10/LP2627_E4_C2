@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import pt.upt.projetolp.service.AvariaService;
 import pt.upt.projetolp.service.AvariaService.AvariaDados;
+import pt.upt.projetolp.service.AvariaService.ManutencaoDados;
 
 @RestController
 @RequestMapping("/api/avarias")
@@ -46,6 +47,12 @@ public class AvariaController {
 
         return ResponseEntity.created(location).body(criada);
     }
+
+    @PostMapping("/{id}/manutencao")
+    public ManutencaoDados colocarEmManutencao (@PathVariable Long id){
+        return avariaService.colocarEmManutencao(id);
+    }
+
 
     public record AvariaPedido(
             @NotBlank(message = "Descricao obrigatoria") String descricao,

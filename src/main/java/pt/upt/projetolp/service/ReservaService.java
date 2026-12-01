@@ -441,6 +441,12 @@ public class ReservaService {
                         "O espaco esta inativo!");
             }
 
+            if ("EM_MANUTENCAO".equals(espaco.getEstado())) {
+                throw new IllegalStateException(
+                        "O espaco esta em manutencao!");
+            }
+
+
             for (Reserva reserva :
                     reservaRepository.findByEspacoId(espaco.getId())) {
 
@@ -457,6 +463,11 @@ public class ReservaService {
             if ("INATIVO".equals(equipamento.getEstado())) {
                 throw new IllegalStateException(
                         "Equipamento inativo: " + equipamento.getId());
+            }
+
+            if ("EM_MANUTENCAO".equals(equipamento.getEstado())) {
+                throw new IllegalStateException(
+                        "O equipamento esta em manutencao!");
             }
 
             for (Reserva reserva : reservaRepository
