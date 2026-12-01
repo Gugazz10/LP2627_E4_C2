@@ -3,6 +3,7 @@ package pt.upt.projetolp.service;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -94,5 +95,32 @@ public class MovimentacaoRecursoService {
         }
 
         return movimentacaoRepository.save(movimentacao);
+    }
+
+    @Transactional
+    public MovimentacaoRecurso confirmarEstado(Long idMovimentacao,
+                                               String danos, boolean confirmado) {
+
+        MovimentacaoRecurso movimentacao = movimentacaoRepository.findById(idMovimentacao)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Levantamento nao encontrado: " + idMovimentacao));
+
+
+        if (movimentacao.getDataDevolucao() != null) {
+            throw new IllegalStateException("O recurso ja foi devolvido");
+        }
+
+        if (movimentacao.isEstadoConfirmado()) {
+            throw new IllegalStateException("O estado ja foi confirmado");
+        }
+
+        if (danos != null && !danos.isBlank()) {
+            movimentacao.setDanosPreExistentes(danos);
+        }
+
+
+        movimentacao.setEstadoConfirmado(confirmado);
+
+        return movimentacao;
     }
 }
