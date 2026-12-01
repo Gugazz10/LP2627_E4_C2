@@ -118,7 +118,8 @@ public class Equipamento {
     	if (!"DISPONIVEL".equals(estado) &&
     			!"EM_USO".equals(estado) &&
     			!"INATIVO".equals(estado) &&
-    			!"LEVANTADO".equals(estado)) {
+    			!"LEVANTADO".equals(estado) &&
+                !"EM_MANUTENCAO".equals(estado)){
 
     		throw new IllegalArgumentException(
     				"Estado invalido.");

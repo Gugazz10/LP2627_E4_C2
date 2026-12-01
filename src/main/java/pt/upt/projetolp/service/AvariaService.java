@@ -1,0 +1,135 @@
+package pt.upt.projetolp.service;
+
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Service;
+import pt.upt.projetolp.entity.*;
+import pt.upt.projetolp.repository.AvariaRepository;
+import pt.upt.projetolp.repository.ReservaRepository;
+import pt.upt.projetolp.repository.EquipamentoRepository;
+import pt.upt.projetolp.repository.EspacoRepository;
+import pt.upt.projetolp.repository.UtilizadorRepository;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class AvariaService {
+
+    private final AvariaRepository avariaRepository;
+    private final UtilizadorRepository utilizadorRepository;
+    private final EspacoRepository espacoRepository;
+    private final EquipamentoRepository equipamentoRepository;
+
+    private final ReservaRepository reservaRepository;
+
+    public AvariaService(AvariaRepository avariaRepository, UtilizadorRepository utilizadorRepository,
+                         EspacoRepository espacoRepository, EquipamentoRepository equipamentoRepository, ReservaRepository reservaRepository){
+        this.avariaRepository =avariaRepository;
+        this.utilizadorRepository = utilizadorRepository;
+        this.espacoRepository = espacoRepository;
+        this.equipamentoRepository = equipamentoRepository;
+        this.reservaRepository = reservaRepository;
+
+    }
+
+    public AvariaDados registrar (String descricao, Long idUtilizador, Long idEspaco, Long idEquipamento){
+        Utilizador utilizador = utilizadorRepository.findById(idUtilizador)
+                .orElseThrow(() -> new EntityNotFoundException ("Utilizador nao encontrado: " + idUtilizador));
+
+        Espaco espaco = null;
+        if (idEspaco!=null) {
+            espaco = espacoRepository.findById(idEspaco)
+                    .orElseThrow(() -> new EntityNotFoundException("Espaco nao encontrado :" + idEspaco));
+        }
+
+        Equipamento equipamento = null;
+        if (idEquipamento != null) {
+            equipamento = equipamentoRepository.findById(idEquipamento)
+                    .orElseThrow(() -> new EntityNotFoundException("Equipamento nao encontrado: " + idEquipamento));
+        }
+
+        Avaria avaria = new Avaria(descricao, espaco, equipamento, utilizador);
+        return converterDados(avariaRepository.save(avaria));
+    }
+
+    @Transactional
+    public ManutencaoDados colocarEmManutencao (Long idAvaria)
+    {
+        Avaria avaria = procurarEntidade(idAvaria);
+
+        if(!"ABERTA".equals(avaria.getEstado())){
+            throw new IllegalStateException("Apenas avarias abertas podem bloquear o recurso");
+        }
+
+        List<Reserva> reservas;
+
+        if (avaria.getEquipamento() !=null) {
+            Equipamento equipamento = avaria.getEquipamento();
+            equipamento.setEstado("EM_MANUTENCAO");
+            reservas = reservaRepository.findByEquipamentos_Id(equipamento.getId());
+
+        } else {
+            Espaco espaco = avaria.getEspaco();
+            espaco.setEstado("EM_MANUTENCAO");
+            reservas = reservaRepository.findByEspacoId(espaco.getId());
+        }
+
+        List<Long> emConflito = new ArrayList<>();
+        LocalDateTime agora = LocalDateTime.now();
+
+        for (Reserva reserva: reservas){
+            if ("ATIVA".equals(reserva.getEstado()) && reserva.getDataFim().isAfter(agora)){
+                reserva.setEstado("EM_CONFLITO");
+                emConflito.add(reserva.getId());
+            }
+        }
+
+        return new ManutencaoDados(avaria.getId(), "EM_MANUTENCAO", emConflito);
+    }
+    private AvariaDados converterDados(Avaria a) {
+        return new AvariaDados(
+                a.getId(),
+                a.getDescricao(),
+                a.getEstado(),
+                a.getDataRegisto(),
+                a.getDataFecho(),
+                a.getUtilizador().getId(),
+                a.getEspaco() == null ? null : a.getEspaco().getId(),
+                a.getEquipamento() == null ? null : a.getEquipamento().getId());
+    }
+
+    public List<AvariaDados> listar(){
+        return avariaRepository.findAll()
+                .stream()
+                .map(this::converterDados)
+                .toList();
+    }
+
+    private Avaria procurarEntidade (Long id){
+        return avariaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(" Avaria neo encontrada: " + id));
+    }
+
+    public AvariaDados procurar (Long id){
+        return converterDados(procurarEntidade(id));
+    }
+
+    public record ManutencaoDados (
+            Long idAvaria,
+            String estadoRecurso,
+            List<Long> reservasEmConflito
+    ){}
+
+    public record AvariaDados(
+            Long id,
+            String descricao,
+            String estado,
+            LocalDateTime dataRegisto,
+            LocalDateTime dataFecho,
+            Long idUtilizador,
+            Long idEspaco,
+            Long idEquipamento
+    ){}
+}

@@ -110,7 +110,8 @@ public class Reserva {
 	            && !"CANCELADA".equals(estado)
 	            && !"EM_UTILIZACAO".equals(estado)
 	            && !"CONCLUIDA".equals(estado)
-	            && !"EM_ATRASO".equals(estado)) {
+	            && !"EM_ATRASO".equals(estado)
+                && !"EM_CONFLITO".equals(estado)){
 	
 	        throw new IllegalArgumentException("Estado da reserva invalido.");
 	    }

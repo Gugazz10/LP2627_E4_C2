@@ -150,7 +150,7 @@ public class Espaco {
 
     public void setEstado(String estado) {
         if (!"DESOCUPADO".equals(estado) &&
-            !"INATIVO".equals(estado)) {
+            !"INATIVO".equals(estado) && !"EM_MANUTENCAO".equals(estado)) {
             throw new IllegalArgumentException(
                 "Estado invalido.");
         }

@@ -24,6 +24,10 @@ public class MovimentacaoRecurso {
 
     private LocalDateTime dataDevolucao;
 
+    private String danosPreExistentes;
+    @Column(nullable = false)
+    private boolean estadoConfirmado = false;
+
     public MovimentacaoRecurso() {
     }
 
@@ -57,5 +61,21 @@ public class MovimentacaoRecurso {
 
     public void setDataDevolucao(LocalDateTime dataDevolucao) {
         this.dataDevolucao = dataDevolucao;
+    }
+
+    public String getDanosPreExistentes() {
+        return danosPreExistentes;
+    }
+
+    public void setDanosPreExistentes(String danosPreExistentes) {
+        this.danosPreExistentes = danosPreExistentes;
+    }
+
+    public boolean isEstadoConfirmado() {
+        return estadoConfirmado;
+    }
+
+    public void setEstadoConfirmado(boolean estadoConfirmado) {
+        this.estadoConfirmado = estadoConfirmado;
     }
 }
