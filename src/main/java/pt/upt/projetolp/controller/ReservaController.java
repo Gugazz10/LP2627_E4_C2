@@ -140,4 +140,12 @@ public class ReservaController {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("erro", erro.getMessage()));
     }
+    
+	// US11 - Anular reserva por nao comparencia
+	@PostMapping("/{id}/nao-comparencia")
+	public ResponseEntity<ReservaDados> anularPorNaoComparencia(@PathVariable("id") Long id) {
+
+		return ResponseEntity.ok(reservaService.anularPorNaoComparencia(id));
+	}
+
 }

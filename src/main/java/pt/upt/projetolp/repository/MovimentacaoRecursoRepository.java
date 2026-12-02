@@ -10,4 +10,9 @@ public interface MovimentacaoRecursoRepository
         extends JpaRepository<MovimentacaoRecurso, Long> {
 
     Optional<MovimentacaoRecurso>findByReservaIdAndEquipamentoIdAndDataDevolucaoIsNull( Long reservaId, Long equipamentoId);
+    
+    boolean existsByReservaId(Long reservaId);
+    
+    boolean existsByEquipamentoIdAndDataDevolucaoIsNull(
+            Long equipamentoId);
 }
