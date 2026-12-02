@@ -9,6 +9,7 @@ import pt.upt.projetolp.repository.ReservaRepository;
 import pt.upt.projetolp.repository.EquipamentoRepository;
 import pt.upt.projetolp.repository.EspacoRepository;
 import pt.upt.projetolp.repository.UtilizadorRepository;
+import pt.upt.projetolp.repository.MovimentacaoRecursoRepository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,18 +22,23 @@ public class AvariaService {
     private final UtilizadorRepository utilizadorRepository;
     private final EspacoRepository espacoRepository;
     private final EquipamentoRepository equipamentoRepository;
+    
 
     private final ReservaRepository reservaRepository;
 
-    public AvariaService(AvariaRepository avariaRepository, UtilizadorRepository utilizadorRepository,
-                         EspacoRepository espacoRepository, EquipamentoRepository equipamentoRepository, ReservaRepository reservaRepository){
-        this.avariaRepository =avariaRepository;
-        this.utilizadorRepository = utilizadorRepository;
-        this.espacoRepository = espacoRepository;
-        this.equipamentoRepository = equipamentoRepository;
-        this.reservaRepository = reservaRepository;
+    private final MovimentacaoRecursoRepository movimentacaoRepository;
+    
+	public AvariaService(AvariaRepository avariaRepository, UtilizadorRepository utilizadorRepository,
+			EspacoRepository espacoRepository, EquipamentoRepository equipamentoRepository,
+			ReservaRepository reservaRepository, MovimentacaoRecursoRepository movimentacaoRepository) {
 
-    }
+		this.avariaRepository = avariaRepository;
+		this.utilizadorRepository = utilizadorRepository;
+		this.espacoRepository = espacoRepository;
+		this.equipamentoRepository = equipamentoRepository;
+		this.reservaRepository = reservaRepository;
+		this.movimentacaoRepository = movimentacaoRepository;
+	}
 
     public AvariaDados registrar (String descricao, Long idUtilizador, Long idEspaco, Long idEquipamento){
         Utilizador utilizador = utilizadorRepository.findById(idUtilizador)
@@ -131,5 +137,54 @@ public class AvariaService {
             Long idUtilizador,
             Long idEspaco,
             Long idEquipamento
-    ){}
+	) {}
+
+	// US18 encerrar avaria e reposicao ao servico
+	@Transactional
+	public AvariaDados encerrarAvaria(Long id) {
+
+		Avaria avaria = procurarEntidade(id);
+
+		if (!"ABERTA".equals(avaria.getEstado())) {
+			throw new IllegalStateException("A avaria ja se encontra fechada");
+		}
+
+		avaria.setEstado("FECHADA");
+		avaria.setDataFecho(LocalDateTime.now());
+
+		avariaRepository.saveAndFlush(avaria);
+
+		if (avaria.getEquipamento() != null) {
+
+			Equipamento equipamento = avaria.getEquipamento();
+
+			boolean outrasAvarias = avariaRepository.existsByEquipamentoIdAndEstado(equipamento.getId(), "ABERTA");
+
+			boolean porDevolver = movimentacaoRepository
+					.existsByEquipamentoIdAndDataDevolucaoIsNull(equipamento.getId());
+
+			if (!outrasAvarias && "EM_MANUTENCAO".equals(equipamento.getEstado())) {
+
+				equipamento.setEstado(porDevolver ? "LEVANTADO" : "DISPONIVEL");
+
+				equipamentoRepository.save(equipamento);
+			}
+
+		} else {
+
+			Espaco espaco = avaria.getEspaco();
+
+			boolean outrasAvarias = avariaRepository.existsByEspacoIdAndEstado(espaco.getId(), "ABERTA");
+
+			if (!outrasAvarias && "EM_MANUTENCAO".equals(espaco.getEstado())) {
+
+				espaco.setEstado("DESOCUPADO");
+
+				espacoRepository.save(espaco);
+			}
+		}
+
+		return converterDados(avaria);
+	}
+
 }

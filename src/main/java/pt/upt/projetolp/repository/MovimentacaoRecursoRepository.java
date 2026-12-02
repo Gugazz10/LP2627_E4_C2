@@ -12,4 +12,7 @@ public interface MovimentacaoRecursoRepository
     Optional<MovimentacaoRecurso>findByReservaIdAndEquipamentoIdAndDataDevolucaoIsNull( Long reservaId, Long equipamentoId);
     
     boolean existsByReservaId(Long reservaId);
+    
+    boolean existsByEquipamentoIdAndDataDevolucaoIsNull(
+            Long equipamentoId);
 }

@@ -60,4 +60,11 @@ public class AvariaController {
             Long idEspaco,
             Long idEquipamento) {
     }
+    // US18 encerrar avaria
+	@PostMapping("/{id}/encerramento")
+	public ResponseEntity<AvariaDados> encerrarAvaria(@PathVariable("id") Long id) {
+
+		return ResponseEntity.ok(avariaService.encerrarAvaria(id));
+	}
+
 }
