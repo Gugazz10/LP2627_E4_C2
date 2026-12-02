@@ -19,20 +19,27 @@ import pt.upt.projetolp.entity.Espaco;
 import pt.upt.projetolp.entity.Reserva;
 import pt.upt.projetolp.entity.Utilizador;
 import pt.upt.projetolp.repository.ReservaRepository;
+import pt.upt.projetolp.repository.MovimentacaoRecursoRepository;
 
 @Service
 @Transactional
 public class ReservaService {
 
     private final ReservaRepository reservaRepository;
-
+    
+    private final MovimentacaoRecursoRepository movimentacaoRepository;
+    
     @PersistenceContext
     private EntityManager entityManager;
 
-    public ReservaService(ReservaRepository reservaRepository) {
-        this.reservaRepository = reservaRepository;
-    }
+    public ReservaService(
+            ReservaRepository reservaRepository,
+            MovimentacaoRecursoRepository movimentacaoRepository) {
 
+        this.reservaRepository = reservaRepository;
+        this.movimentacaoRepository = movimentacaoRepository;
+    }
+    
     // Criar reserva
     public ReservaDados criarReserva(Long idUtilizador,
             Long idEspaco, List<Long> idsEquipamentos,
@@ -529,4 +536,29 @@ public class ReservaService {
                         .map(Equipamento::getId)
                         .toList());
     }
+
+	// US11 anular por n comparencia
+	public ReservaDados anularPorNaoComparencia(Long id) {
+
+		Reserva reserva = procurarReserva(id);
+
+		if (!"ATIVA".equals(reserva.getEstado())) {
+			throw new IllegalStateException("A reserva nao esta ativa");
+		}
+
+		if (LocalDateTime.now().isBefore(reserva.getDataInicio().plusMinutes(15))) {
+
+			throw new IllegalStateException("O periodo de tolerancia ainda nao terminou");
+		}
+
+		if (movimentacaoRepository.existsByReservaId(id)) {
+			throw new IllegalStateException("Ja existe um levantamento associado a reserva");
+		}
+
+		reserva.setEstado("CANCELADA");
+		reserva.setMotivoCancelamento("Nao comparencia");
+
+		return converterDados(reservaRepository.save(reserva));
+	}
+
 }
