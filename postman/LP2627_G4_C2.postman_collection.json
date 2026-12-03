@@ -1,10 +1,9 @@
 {
   "info": {
-    "_postman_id": "de68e3b7-7aa1-4ae9-ad68-887ae9dbe0ff",
-    "name": "LP2627 - Grupo 4 - Componente 2",
+    "_postman_id": "56eb2324-8fde-5eda-807c-82d6b49a1940",
+    "name": "LP2627 - Grupo 4 - Componente 2 - Equipamentos e Movimentacoes",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "59457015",
-    "_collection_link": "https://go.postman.co/collection/59457015-de68e3b7-7aa1-4ae9-ad68-887ae9dbe0ff?source=collection_link"
+    "description": "Colecao original da equipa, preservada e complementada com testes automaticos para Gestao de Equipamentos, US12 (levantamento) e US14 (devolucao). Executar com a aplicacao Spring Boot em http://localhost:8080. Na pasta Equipamentos executar os pedidos pela ordem indicada: o POST cria um equipamento de teste com codigo unico, os pedidos seguintes usam o ID capturado automaticamente, e o DELETE inativa o mesmo equipamento. Na pasta Levantamentos e devolucoes, antes de executar, confirmar as variaveis reservaId e equipamentoReservaId: a reserva tem de estar ATIVA, conter esse equipamento e o equipamento tem de estar DISPONIVEL. As variaveis 1/2 sao valores exemplificativos de testes locais anteriores, nao garantias para qualquer BD. Evitar executar tudo indiscriminadamente: alguns pedidos originais do grupo usam IDs e datas fixos."
   },
   "item": [
     {
@@ -279,11 +278,545 @@
     },
     {
       "name": "Equipamentos",
-      "item": []
+      "description": "Testes dos endpoints da gestao de equipamentos. Executar na ordem 01 a 09, de preferencia apenas esta pasta no Collection Runner. O POST gera codigoInventario unico e grava automaticamente idEquipamentoTeste. No final o DELETE e uma inativacao logica: o registo fica no MySQL com estado INATIVO. Pode voltar a executar a pasta: cada POST cria um novo equipamento de teste.",
+      "item": [
+        {
+          "name": "01 - Criar equipamento (POST)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Evita o erro MySQL: Duplicate entry ... for key ...",
+                  "const codigo = \"EQ-PM-\" + Date.now() + \"-\" + Math.floor(Math.random() * 100000);",
+                  "pm.collectionVariables.set(\"codigoEquipamentoTeste\", codigo);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Equipamento criado\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const equipamento = pm.response.json();",
+                  "    pm.collectionVariables.set(\"idEquipamentoTeste\", String(equipamento.id));",
+                  "    pm.test(\"ID atribuido pelo MySQL\", function () {",
+                  "        pm.expect(equipamento.id).to.be.a(\"number\");",
+                  "    });",
+                  "    pm.test(\"Codigo de inventario corresponde ao pedido\", function () {",
+                  "        pm.expect(equipamento.codigoInventario).to.eql(pm.collectionVariables.get(\"codigoEquipamentoTeste\"));",
+                  "    });",
+                  "    pm.test(\"Estado inicial DISPONIVEL\", function () {",
+                  "        pm.expect(equipamento.estado).to.eql(\"DISPONIVEL\");",
+                  "    });",
+                  "    pm.test(\"Header Location aponta para o novo equipamento\", function () {",
+                  "        const location = pm.response.headers.get(\"Location\");",
+                  "        pm.expect(location).to.be.a(\"string\");",
+                  "        pm.expect(location).to.include(\"/api/equipamentos/\" + equipamento.id);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/equipamentos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoInventario\": \"{{codigoEquipamentoTeste}}\",\n  \"nome\": \"Projetor Postman\",\n  \"categoria\": \"Audiovisual\",\n  \"descricao\": \"Equipamento criado por teste automatico\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cria equipamento de teste, valida 201 e guarda idEquipamentoTeste para os restantes testes."
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Consultar equipamento por ID (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Equipamento encontrado\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const equipamento = pm.response.json();",
+                  "    pm.test(\"ID e codigo de inventario corretos\", function () {",
+                  "        pm.expect(String(equipamento.id)).to.eql(pm.collectionVariables.get(\"idEquipamentoTeste\"));",
+                  "        pm.expect(equipamento.codigoInventario).to.eql(pm.collectionVariables.get(\"codigoEquipamentoTeste\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{idEquipamentoTeste}}",
+            "description": "Requer primeiro a execucao de 01 - Criar equipamento."
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Listar equipamentos ativos (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Listagem devolvida\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const lista = pm.response.json();",
+                  "    pm.test(\"Resposta em lista\", function () {",
+                  "        pm.expect(lista).to.be.an(\"array\");",
+                  "    });",
+                  "    pm.test(\"Nenhum equipamento INATIVO aparece na lista\", function () {",
+                  "        lista.forEach(e => pm.expect(e.estado).not.to.eql(\"INATIVO\"));",
+                  "    });",
+                  "    pm.test(\"Equipamento recem-criado aparece na lista\", function () {",
+                  "        pm.expect(lista.map(e => String(e.id))).to.include(pm.collectionVariables.get(\"idEquipamentoTeste\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos"
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Atualizar equipamento (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Equipamento atualizado\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const equipamento = pm.response.json();",
+                  "    pm.test(\"Nome, categoria e descricao atualizados\", function () {",
+                  "        pm.expect(equipamento.nome).to.eql(\"Projetor Postman HD\");",
+                  "        pm.expect(equipamento.categoria).to.eql(\"Audiovisual\");",
+                  "        pm.expect(equipamento.descricao).to.eql(\"Descricao atualizada no teste PUT\");",
+                  "    });",
+                  "    pm.test(\"ID e codigoInventario mantidos\", function () {",
+                  "        pm.expect(String(equipamento.id)).to.eql(pm.collectionVariables.get(\"idEquipamentoTeste\"));",
+                  "        pm.expect(equipamento.codigoInventario).to.eql(pm.collectionVariables.get(\"codigoEquipamentoTeste\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/equipamentos/{{idEquipamentoTeste}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Projetor Postman HD\",\n  \"categoria\": \"Audiovisual\",\n  \"descricao\": \"Descricao atualizada no teste PUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Confirmar atualizacao (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Equipamento consultado apos PUT\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const equipamento = pm.response.json();",
+                  "    pm.test(\"Atualizacao persistiu na base de dados\", function () {",
+                  "        pm.expect(equipamento.nome).to.eql(\"Projetor Postman HD\");",
+                  "        pm.expect(equipamento.descricao).to.eql(\"Descricao atualizada no teste PUT\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{idEquipamentoTeste}}"
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Inativar equipamento (DELETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 - Inativacao realizada\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"204 - Sem corpo na resposta\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{idEquipamentoTeste}}",
+            "description": "Nao apaga o registo; o estado passa a INATIVO."
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Confirmar estado INATIVO (GET por ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Registo continua a existir\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const equipamento = pm.response.json();",
+                  "    pm.test(\"Estado do equipamento e INATIVO\", function () {",
+                  "        pm.expect(equipamento.estado).to.eql(\"INATIVO\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{idEquipamentoTeste}}"
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Confirmar que nao aparece na listagem (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Listagem devolvida\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const lista = pm.response.json();",
+                  "    pm.test(\"Resposta em lista\", function () {",
+                  "        pm.expect(lista).to.be.an(\"array\");",
+                  "    });",
+                  "    pm.test(\"Equipamento inativo excluido da listagem\", function () {",
+                  "        pm.expect(lista.map(e => String(e.id))).not.to.include(pm.collectionVariables.get(\"idEquipamentoTeste\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos"
+          },
+          "response": []
+        },
+        {
+          "name": "09 - Repetir inativacao (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Equipamento ja esta INATIVO\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{idEquipamentoTeste}}"
+          },
+          "response": []
+        },
+        {
+          "name": "10 - Consultar ID inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 - Equipamento inexistente\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/999999999"
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "Levantamentos e devoluções",
-      "item": []
+      "description": "US12 e US14. Antes de executar, configurar/confirmar reservaId e equipamentoReservaId nas variaveis da colecao (valores exemplos: 1 e 2). A reserva deve estar ATIVA, incluir esse equipamento e o equipamento deve estar DISPONIVEL. Nao usar o equipamento criado na pasta Equipamentos, pois nao fica automaticamente associado a uma reserva. Executar 01 a 07 por ordem. O teste 01 deixa o recurso LEVANTADO e o teste 04 devolve-o, repondo DISPONIVEL. Se a execucao parar entre ambos, devolver manualmente.",
+      "item": [
+        {
+          "name": "01 - US12 Registar levantamento (POST)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Levantamento registado\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const movimento = pm.response.json();",
+                  "    pm.collectionVariables.set(\"idMovimentacaoTeste\", String(movimento.id));",
+                  "    pm.test(\"ID da movimentacao presente\", function () {",
+                  "        pm.expect(movimento.id).to.be.a(\"number\");",
+                  "    });",
+                  "    pm.test(\"Mensagem de levantamento correta\", function () {",
+                  "        pm.expect(movimento.mensagem).to.eql(\"Levantamento registado\");",
+                  "    });",
+                  "    pm.test(\"Data de levantamento preenchida\", function () {",
+                  "        pm.expect(movimento.dataLevantamento).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes/levantamento/{{reservaId}}/{{equipamentoReservaId}}",
+            "description": "Tem de existir reserva ATIVA com equipamento associado e disponivel; nao tem body JSON."
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Confirmar estado LEVANTADO (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Equipamento consultado\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Estado alterado para LEVANTADO\", function () {",
+                  "        pm.expect(pm.response.json().estado).to.eql(\"LEVANTADO\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{equipamentoReservaId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Repetir levantamento (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Equipamento nao pode ser levantado novamente\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes/levantamento/{{reservaId}}/{{equipamentoReservaId}}",
+            "description": "Servico recusa um segundo levantamento enquanto o equipamento esta LEVANTADO."
+          },
+          "response": []
+        },
+        {
+          "name": "04 - US14 Registar devolucao (POST)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Devolucao registada\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const movimento = pm.response.json();",
+                  "    pm.test(\"Mensagem de devolucao correta\", function () {",
+                  "        pm.expect(movimento.mensagem).to.eql(\"Devolucao registada\");",
+                  "    });",
+                  "    pm.test(\"Data de devolucao preenchida\", function () {",
+                  "        pm.expect(movimento.dataDevolucao).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "    pm.test(\"Mesma movimentacao do levantamento\", function () {",
+                  "        pm.expect(String(movimento.id)).to.eql(pm.collectionVariables.get(\"idMovimentacaoTeste\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes/devolucao/{{reservaId}}/{{equipamentoReservaId}}",
+            "description": "So funciona se existir um levantamento em aberto para o par reserva-equipamento."
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Confirmar estado DISPONIVEL (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Equipamento consultado\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Estado voltou para DISPONIVEL\", function () {",
+                  "        pm.expect(pm.response.json().estado).to.eql(\"DISPONIVEL\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipamentos/{{equipamentoReservaId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Repetir devolucao (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 - Nao existe levantamento em aberto para devolver\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes/devolucao/{{reservaId}}/{{equipamentoReservaId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Levantar com reserva inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 - Reserva inexistente\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes/levantamento/999999999/{{equipamentoReservaId}}"
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "Avarias e manutenção",
@@ -477,7 +1010,38 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": ""
+      "value": "http://localhost:8080",
+      "description": "Endereco local da API Spring Boot. Ajustar se a porta for diferente."
+    },
+    {
+      "key": "idEquipamentoTeste",
+      "value": "",
+      "type": "string",
+      "description": "Preenchido automaticamente ao criar o equipamento na pasta Equipamentos."
+    },
+    {
+      "key": "codigoEquipamentoTeste",
+      "value": "",
+      "type": "string",
+      "description": "Gerado automaticamente antes do POST para evitar duplicados."
+    },
+    {
+      "key": "reservaId",
+      "value": "1",
+      "type": "string",
+      "description": "Confirmar ID de uma reserva ATIVA para demonstrar a US12/US14."
+    },
+    {
+      "key": "equipamentoReservaId",
+      "value": "2",
+      "type": "string",
+      "description": "Confirmar ID de um equipamento DISPONIVEL associado a reservaId."
+    },
+    {
+      "key": "idMovimentacaoTeste",
+      "value": "",
+      "type": "string",
+      "description": "Preenchido automaticamente ao registar o levantamento."
     }
   ]
 }
