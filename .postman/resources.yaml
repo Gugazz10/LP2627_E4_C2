@@ -5,3 +5,9 @@ workspace:
 localResources:
   collections:
     - ../bin/postman/LP2627_G4_C2.postman_collection.json
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/LP2627 - Grupo 4 - Componente 2 - Colecao completa: 29df1c0e-9768-489c-8ec0-6e417e54f19c
