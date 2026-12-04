@@ -1,9 +1,9 @@
 {
   "info": {
-    "_postman_id": "56eb2324-8fde-5eda-807c-82d6b49a1940",
-    "name": "LP2627 - Grupo 4 - Componente 2 - Equipamentos e Movimentacoes",
+    "_postman_id": "de68e3b7-7aa1-4ae9-ad68-887ae9dbe0ff",
+    "name": "LP2627 - Grupo 4 - Componente 2 - Colecao completa",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Colecao original da equipa, preservada e complementada com testes automaticos para Gestao de Equipamentos, US12 (levantamento) e US14 (devolucao). Executar com a aplicacao Spring Boot em http://localhost:8080. Na pasta Equipamentos executar os pedidos pela ordem indicada: o POST cria um equipamento de teste com codigo unico, os pedidos seguintes usam o ID capturado automaticamente, e o DELETE inativa o mesmo equipamento. Na pasta Levantamentos e devolucoes, antes de executar, confirmar as variaveis reservaId e equipamentoReservaId: a reserva tem de estar ATIVA, conter esse equipamento e o equipamento tem de estar DISPONIVEL. As variaveis 1/2 sao valores exemplificativos de testes locais anteriores, nao garantias para qualquer BD. Evitar executar tudo indiscriminadamente: alguns pedidos originais do grupo usam IDs e datas fixos."
+    "description": "Colecao original da equipa com os pedidos preservados, complementada pelos testes de Equipamentos, US12 (levantamentos), US14 (devolucoes), US11 (nao comparencia) e US18 (encerramento de avarias). Correr as pastas de testes individualmente pela ordem numerica, com Spring Boot e MySQL ligados. Os pedidos de preparacao criam/alteram registos de teste. Alguns testes originais utilizam IDs fixos e podem necessitar de ajustes na base de dados. Testes de Espacos acrescentados: 16 pedidos CRUD/validacao e 7 pedidos para inativacao com reserva ativa. Executar as pastas pela ordem numerica numa BD de testes."
   },
   "item": [
     {
@@ -265,6 +265,545 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "US11 - Marques - Nao comparencia",
+          "description": "PEDRO MARQUES / US11. Executar APENAS ESTA PASTA, pela ordem 01-13, com Spring Boot + MySQL ligados. Cria fixtures com dados unicos, reserva passada e futura, regista um levantamento, e valida 200, 201, 404, 409, motivoCancelamento, tolerancia de 15 minutos e existencia de levantamento. Cria registos reais na BD de testes. Nao executar varias vezes apenas alguns passos sem reiniciar no pedido 01.",
+          "item": [
+            {
+              "name": "01 - Preparacao: criar utilizador (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/utilizadores",
+                "description": "Prepara utilizador de teste isolado com email unico; guarda marquesUs11UtilizadorId.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Aluno de teste Marques US11\",\n  \"email\": \"{{marquesUs11Email}}\",\n  \"tipo\": \"ALUNO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const unique = Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);",
+                      "pm.collectionVariables.set(\"marquesUs11Email\", \"marques.us11.\" + unique + \"@example.test\");",
+                      "pm.collectionVariables.set(\"marquesUs11CodigoA\", \"MRQ11-A-\" + unique);",
+                      "pm.collectionVariables.set(\"marquesUs11CodigoB\", \"MRQ11-B-\" + unique);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs11UtilizadorId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Email do utilizador correto\", function () {",
+                      "        pm.expect(r.email).to.eql(pm.collectionVariables.get(\"marquesUs11Email\"));",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "02 - Preparacao: criar equipamento A (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/equipamentos",
+                "description": "Equipamento exclusivo da reserva passada e reserva dentro da tolerancia.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigoInventario\": \"{{marquesUs11CodigoA}}\",\n  \"nome\": \"Equipamento teste nao comparencia A\",\n  \"categoria\": \"Teste\",\n  \"descricao\": \"US11 Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs11EquipamentoAId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Equipamento com estado DISPONIVEL\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"DISPONIVEL\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "03 - Preparacao: criar reserva passada (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/reservas",
+                "description": "A data de inicio fica quatro horas no passado; existe prazo de tolerancia ultrapassado.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idUtilizador\": {{marquesUs11UtilizadorId}},\n  \"idEspaco\": null,\n  \"idsEquipamentos\": [\n    {{marquesUs11EquipamentoAId}}\n  ],\n  \"dataInicio\": \"{{marquesUs11InicioPassado}}\",\n  \"dataFim\": \"{{marquesUs11FimPassado}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function dataLocal(ms) {",
+                      "  const d = new Date(ms);",
+                      "  const p = n => String(n).padStart(2, '0');",
+                      "  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());",
+                      "}",
+                      "const agora = Date.now();",
+                      "pm.collectionVariables.set('marquesUs11InicioPassado', dataLocal(agora - 4*60*60*1000));",
+                      "pm.collectionVariables.set('marquesUs11FimPassado', dataLocal(agora + 3*60*60*1000));",
+                      "pm.collectionVariables.set('marquesUs11InicioFuturo', dataLocal(agora + 1*60*60*1000));",
+                      "pm.collectionVariables.set('marquesUs11FimFuturo', dataLocal(agora + 5*60*60*1000));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs11ReservaPassadaId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Reserva com estado ATIVA\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"ATIVA\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "04 - US11: cancelar por nao comparencia (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/reservas/{{marquesUs11ReservaPassadaId}}/nao-comparencia",
+                "description": "Testa a regra principal da US11: reserva ativa, mais de 15 minutos apos o inicio e sem levantamento."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Reserva passou a CANCELADA\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"CANCELADA\");",
+                      "    });",
+                      "    pm.test(\"Motivo de cancelamento correto\", function () {",
+                      "        pm.expect(r.motivoCancelamento).to.eql(\"Nao comparencia\");",
+                      "    });",
+                      "    pm.test(\"ID da reserva correto\", function () {",
+                      "        pm.expect(r.id).to.eql(Number(pm.collectionVariables.get(\"marquesUs11ReservaPassadaId\")));",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "05 - US11: confirmar reserva cancelada (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/reservas/{{marquesUs11ReservaPassadaId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Cancelamento persistido no MySQL\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"CANCELADA\");",
+                      "    });",
+                      "    pm.test(\"Motivo persistido\", function () {",
+                      "        pm.expect(r.motivoCancelamento).to.eql(\"Nao comparencia\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "06 - US11: repetir cancelamento (409)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/reservas/{{marquesUs11ReservaPassadaId}}/nao-comparencia",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\", function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "if (pm.response.code === 409) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Nao permite cancelar reserva ja cancelada\", function () {",
+                      "        pm.expect(r.erro).to.eql(\"A reserva nao esta ativa\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "07 - Preparacao: reserva dentro da tolerancia (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/reservas",
+                "description": "Reutiliza equipamento A, libertado porque a reserva anterior foi CANCELADA. Comeca daqui a 1 hora.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idUtilizador\": {{marquesUs11UtilizadorId}},\n  \"idEspaco\": null,\n  \"idsEquipamentos\": [\n    {{marquesUs11EquipamentoAId}}\n  ],\n  \"dataInicio\": \"{{marquesUs11InicioFuturo}}\",\n  \"dataFim\": \"{{marquesUs11FimFuturo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs11ReservaFuturaId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Reserva dentro do periodo de tolerancia\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"ATIVA\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "08 - US11: tolerancia de 15 minutos (409)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/reservas/{{marquesUs11ReservaFuturaId}}/nao-comparencia",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\", function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "if (pm.response.code === 409) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Regra dos 15 minutos aplicada\", function () {",
+                      "        pm.expect(r.erro).to.eql(\"O periodo de tolerancia ainda nao terminou\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "09 - Preparacao: criar equipamento B (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/equipamentos",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigoInventario\": \"{{marquesUs11CodigoB}}\",\n  \"nome\": \"Equipamento teste com levantamento B\",\n  \"categoria\": \"Teste\",\n  \"descricao\": \"US11 impedimento por levantamento\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs11EquipamentoBId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "10 - Preparacao: criar reserva para levantamento (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/reservas",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idUtilizador\": {{marquesUs11UtilizadorId}},\n  \"idEspaco\": null,\n  \"idsEquipamentos\": [\n    {{marquesUs11EquipamentoBId}}\n  ],\n  \"dataInicio\": \"{{marquesUs11InicioPassado}}\",\n  \"dataFim\": \"{{marquesUs11FimPassado}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs11ReservaComLevantamentoId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "11 - Preparacao: registar levantamento (201)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/movimentacoes/levantamento/{{marquesUs11ReservaComLevantamentoId}}/{{marquesUs11EquipamentoBId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Levantamento efetuado\", function () {",
+                      "        pm.expect(r.dataLevantamento).to.be.a(\"string\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "12 - US11: recusar com levantamento existente (409)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/reservas/{{marquesUs11ReservaComLevantamentoId}}/nao-comparencia",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\", function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "if (pm.response.code === 409) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"US11 impede nao comparencia com levantamento\", function () {",
+                      "        pm.expect(r.erro).to.eql(\"Ja existe um levantamento associado a reserva\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13 - US11: reserva inexistente (404)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/reservas/9999999999/nao-comparencia",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "if (pm.response.code === 404) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Erro de reserva inexistente\", function () {",
+                      "        pm.expect(r.erro).to.include(\"Reserva nao encontrada\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -274,11 +813,1092 @@
     },
     {
       "name": "Espaços",
-      "item": []
+      "item": [
+        {
+          "name": "01 - Criar espaco (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('espacoTesteNome', 'Sala Teste Postman ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Espaco criado com ID, nome e estado DESOCUPADO\", function () {",
+                  "    if (pm.response.code !== 201) return;",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.id).to.be.a('number');",
+                  "    pm.expect(e.nome).to.eql(pm.collectionVariables.get('espacoTesteNome'));",
+                  "    pm.expect(e.tipo).to.eql('Sala de aula');",
+                  "    pm.expect(e.lotacaoMaxima).to.eql(30);",
+                  "    pm.expect(e.estado).to.eql('DESOCUPADO');",
+                  "    pm.collectionVariables.set('espacoTesteId', String(e.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos"
+              ]
+            },
+            "description": "Cria sala de teste e guarda espacoTesteId automaticamente. Executar primeiro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{espacoTesteNome}}\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Sala criada para testes Postman\",\n  \"lotacaoMaxima\": 30,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"20:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Consultar espaco por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"ID e campos do espaco estao corretos\", function () {",
+                  "    if (pm.response.code !== 200) return;",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.id).to.eql(Number(pm.collectionVariables.get('espacoTesteId')));",
+                  "    pm.expect(e.nome).to.eql(pm.collectionVariables.get('espacoTesteNome'));",
+                  "    pm.expect(e.estado).to.eql('DESOCUPADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Listar espacos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"A resposta e uma lista e inclui o espaco criado\", function () {",
+                  "    if (pm.response.code !== 200) return;",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an('array');",
+                  "    const id = Number(pm.collectionVariables.get('espacoTesteId'));",
+                  "    pm.expect(lista.some(e => e.id === id)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Atualizar espaco (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Os dados foram atualizados e o ID mantido\", function () {",
+                  "    if (pm.response.code !== 200) return;",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.id).to.eql(Number(pm.collectionVariables.get('espacoTesteId')));",
+                  "    pm.expect(e.nome).to.eql('Sala Postman Atualizada');",
+                  "    pm.expect(e.lotacaoMaxima).to.eql(40);",
+                  "    pm.expect(e.horaFecho).to.satisfy(v => v === '21:00:00' || v === '21:00');",
+                  "    pm.expect(e.estado).to.eql('DESOCUPADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Sala Postman Atualizada\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Descricao atualizada no teste PUT\",\n  \"lotacaoMaxima\": 40,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"21:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Confirmar atualizacao (GET 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Alteracao guardada na base de dados\", function () {",
+                  "    if (pm.response.code !== 200) return;",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.nome).to.eql('Sala Postman Atualizada');",
+                  "    pm.expect(e.descricao).to.eql('Descricao atualizada no teste PUT');",
+                  "    pm.expect(e.lotacaoMaxima).to.eql(40);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Criar espaco sem nome (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"A validacao rejeita nome vazio\", function () {",
+                  "    if (pm.response.code !== 400) return;",
+                  "    pm.expect(pm.response.json().erro).to.include('Nome e tipo');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Deve falhar\",\n  \"lotacaoMaxima\": 20,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Criar espaco com lotacao invalida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"A lotacao tem de ser positiva\", function () {",
+                  "    if (pm.response.code !== 400) return;",
+                  "    pm.expect(pm.response.json().erro.toLowerCase()).to.include('lotacao');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Sala invalida\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Deve falhar\",\n  \"lotacaoMaxima\": 0,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Criar espaco com horario invalido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"A hora de abertura tem de ser anterior ao fecho\", function () {",
+                  "    if (pm.response.code !== 400) return;",
+                  "    pm.expect(pm.response.json().erro).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Sala horario invalido\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Deve falhar\",\n  \"lotacaoMaxima\": 20,\n  \"horaAbertura\": \"18:00:00\",\n  \"horaFecho\": \"08:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09 - Atualizar com horario invalido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Erro de horario devolvido\", function () {",
+                  "    if (pm.response.code !== 400) return;",
+                  "    pm.expect(pm.response.json().erro).to.include('Horario invalido');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Alteracao nao permitida\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Nao gravar\",\n  \"lotacaoMaxima\": 45,\n  \"horaAbertura\": \"20:00:00\",\n  \"horaFecho\": \"08:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 - Verificar PUT invalido nao alterou dados (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Permanece o nome anterior\", function () {",
+                  "    if (pm.response.code !== 200) return;",
+                  "    pm.expect(pm.response.json().nome).to.eql('Sala Postman Atualizada');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "11 - Consultar espaco inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Devolve mensagem de espaco nao encontrado\", function () {",
+                  "    if (pm.response.code !== 404) return;",
+                  "    pm.expect(pm.response.json().erro).to.include('Espaco nao encontrado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/9223372036854775807",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "9223372036854775807"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "12 - Atualizar espaco inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Recurso inexistente nao pode ser alterado\", function () {",
+                  "    if (pm.response.code !== 404) return;",
+                  "    pm.expect(pm.response.json().erro).to.include('Espaco nao encontrado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/9223372036854775807",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "9223372036854775807"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nao existe\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Teste 404\",\n  \"lotacaoMaxima\": 20,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "13 - Inativar espaco inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Recurso inexistente devolve erro\", function () {",
+                  "    if (pm.response.code !== 404) return;",
+                  "    pm.expect(pm.response.json().erro).to.include('Espaco nao encontrado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/9223372036854775807",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "9223372036854775807"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "14 - Inativar espaco (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Resposta sem conteudo\", function () {",
+                  "    if (pm.response.code !== 204) return;",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "15 - Confirmar estado INATIVO (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"O espaco nao foi apagado, ficou INATIVO\", function () {",
+                  "    if (pm.response.code !== 200) return;",
+                  "    const e=pm.response.json();",
+                  "    pm.expect(e.id).to.eql(Number(pm.collectionVariables.get('espacoTesteId')));",
+                  "    pm.expect(e.estado).to.eql('INATIVO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "16 - Atualizar espaco inativo (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Nao e permitido atualizar espaco inativo\", function () {",
+                  "    if (pm.response.code !== 409) return;",
+                  "    pm.expect(pm.response.json().erro).to.include('inativo');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/espacos/{{espacoTesteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "espacos",
+                "{{espacoTesteId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nao pode atualizar\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Teste 409\",\n  \"lotacaoMaxima\": 25,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validação - Inativação com reserva ativa",
+          "description": "Cenario isolado: cria utilizador, espaco e reserva; comprova 409; cancela a reserva e so depois permite inativar o espaco. Executar pela ordem 01-07.",
+          "item": [
+            {
+              "name": "01 - Preparacao: criar utilizador (201)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('espacoReservaEmail','espacos.postman.'+Date.now()+'@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "pm.test(\"Utilizador de teste criado\", function () {",
+                      "    if (pm.response.code !== 201) return;",
+                      "    pm.expect(pm.response.json().id).to.be.a('number');",
+                      "    pm.collectionVariables.set('espacoReservaUserId',String(pm.response.json().id));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/utilizadores",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "utilizadores"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Teste Espacos Postman\",\n  \"email\": \"{{espacoReservaEmail}}\",\n  \"tipo\": \"ALUNO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "02 - Preparacao: criar espaco reservado (201)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('espacoReservaNome','Sala com reserva Postman '+Date.now());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "pm.test(\"Espaco de reserva criado\", function () {",
+                      "    if (pm.response.code !== 201) return;",
+                      "    const e=pm.response.json();",
+                      "    pm.expect(e.estado).to.eql('DESOCUPADO');",
+                      "    pm.collectionVariables.set('espacoReservaId',String(e.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/espacos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "espacos"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"{{espacoReservaNome}}\",\n  \"tipo\": \"Sala de aula\",\n  \"descricao\": \"Sala para validar reservas ativas\",\n  \"lotacaoMaxima\": 20,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"20:00:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "03 - Preparacao: reservar espaco (201)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const dia = new Date(Date.now()+3*24*60*60*1000).toISOString().slice(0,10);",
+                      "pm.collectionVariables.set('espacoReservaDataInicio', dia+'T10:00:00');",
+                      "pm.collectionVariables.set('espacoReservaDataFim', dia+'T12:00:00');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "pm.test(\"Reserva ficou ATIVA e associada ao espaco\", function () {",
+                      "    if (pm.response.code !== 201) return;",
+                      "    const r=pm.response.json();",
+                      "    pm.expect(r.estado).to.eql('ATIVA');",
+                      "    pm.expect(r.idEspaco).to.eql(Number(pm.collectionVariables.get('espacoReservaId')));",
+                      "    pm.collectionVariables.set('espacoReservaReservaId',String(r.id));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reservas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reservas"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idUtilizador\": {{espacoReservaUserId}},\n  \"idEspaco\": {{espacoReservaId}},\n  \"idsEquipamentos\": [],\n  \"dataInicio\": \"{{espacoReservaDataInicio}}\",\n  \"dataFim\": \"{{espacoReservaDataFim}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "04 - Tentar inativar com reserva ATIVA (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\", function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "pm.test(\"Bloqueia inativacao quando ha reservas por resolver\", function () {",
+                      "    if (pm.response.code !== 409) return;",
+                      "    pm.expect(pm.response.json().erro).to.include('reservas por resolver');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/espacos/{{espacoReservaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "espacos",
+                    "{{espacoReservaId}}"
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "05 - Cancelar reserva de teste (204)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});",
+                      "pm.test(\"Reserva cancelada, resposta vazia\", function () {",
+                      "    if (pm.response.code !== 204) return;",
+                      "    pm.expect(pm.response.text()).to.eql('');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reservas/{{espacoReservaReservaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reservas",
+                    "{{espacoReservaReservaId}}"
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "06 - Inativar espaco apos cancelamento (204)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});",
+                      "pm.test(\"Agora a inativacao e permitida\", function () {",
+                      "    if (pm.response.code !== 204) return;",
+                      "    pm.expect(pm.response.text()).to.eql('');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/espacos/{{espacoReservaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "espacos",
+                    "{{espacoReservaId}}"
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "07 - Confirmar espaco INATIVO (200)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Estado INATIVO apos resolver a reserva\", function () {",
+                      "    if (pm.response.code !== 200) return;",
+                      "    pm.expect(pm.response.json().estado).to.eql('INATIVO');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/espacos/{{espacoReservaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "espacos",
+                    "{{espacoReservaId}}"
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            }
+          ]
+        }
+      ],
+      "description": "Testes dos endpoints da gestao de espacos, com cenarios de sucesso e erro. Executar os pedidos 01 a 16 pela ordem indicada. Os IDs gerados nos POSTs sao guardados automaticamente nas variaveis da colecao. A subpasta de reservas ativas tem testes independentes e deve ser executada pela ordem numerica, numa base de dados de testes. A aplicacao deve estar a correr em {{baseUrl}} (por defeito http://localhost:8080)."
     },
     {
       "name": "Equipamentos",
-      "description": "Testes dos endpoints da gestao de equipamentos. Executar na ordem 01 a 09, de preferencia apenas esta pasta no Collection Runner. O POST gera codigoInventario unico e grava automaticamente idEquipamentoTeste. No final o DELETE e uma inativacao logica: o registo fica no MySQL com estado INATIVO. Pode voltar a executar a pasta: cada POST cria um novo equipamento de teste.",
       "item": [
         {
           "name": "01 - Criar equipamento (POST)",
@@ -622,7 +2242,6 @@
     },
     {
       "name": "Levantamentos e devoluções",
-      "description": "US12 e US14. Antes de executar, configurar/confirmar reservaId e equipamentoReservaId nas variaveis da colecao (valores exemplos: 1 e 2). A reserva deve estar ATIVA, incluir esse equipamento e o equipamento deve estar DISPONIVEL. Nao usar o equipamento criado na pasta Equipamentos, pois nao fica automaticamente associado a uma reserva. Executar 01 a 07 por ordem. O teste 01 deixa o recurso LEVANTADO e o teste 04 devolve-o, repondo DISPONIVEL. Se a execucao parar entre ambos, devolver manualmente.",
       "item": [
         {
           "name": "01 - US12 Registar levantamento (POST)",
@@ -820,7 +2439,821 @@
     },
     {
       "name": "Avarias e manutenção",
-      "item": []
+      "item": [
+        {
+          "name": "US18 - Marques - Encerramento de avarias",
+          "description": "PEDRO MARQUES / US18. Executar APENAS ESTA PASTA pela ordem 01-22. Cobre fecho de avaria de equipamento e espaco, retorno ao servico, duplicado 409, inexistente 404 e 2 avarias simultaneas. Cria utilizador, equipamento, espaco e avarias reais na BD. Nao depender de IDs fixos. Nao executar pedidos isolados sem os passos de preparacao.",
+          "item": [
+            {
+              "name": "01 - Preparacao: criar utilizador (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/utilizadores",
+                "description": "Cria utilizador proprio: a pasta US18 pode ser executada isoladamente da US11.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Utilizador teste Marques US18\",\n  \"email\": \"{{marquesUs18Email}}\",\n  \"tipo\": \"ALUNO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const unique = Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);",
+                      "pm.collectionVariables.set(\"marquesUs18Email\", \"marques.us18.\" + unique + \"@example.test\");",
+                      "pm.collectionVariables.set(\"marquesUs18Codigo\", \"MRQ18-\" + unique);",
+                      "pm.collectionVariables.set(\"marquesUs18NomeEspaco\", \"Sala teste US18 \" + unique);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18UtilizadorId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "02 - Preparacao: criar equipamento (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/equipamentos",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigoInventario\": \"{{marquesUs18Codigo}}\",\n  \"nome\": \"Equipamento para teste encerramento\",\n  \"categoria\": \"Teste\",\n  \"descricao\": \"US18 Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18EquipamentoId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Estado inicial DISPONIVEL\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"DISPONIVEL\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "03 - Preparacao: abrir avaria equipamento (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/avarias",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descricao\": \"Avaria para testar encerramento US18\",\n  \"idUtilizador\": {{marquesUs18UtilizadorId}},\n  \"idEquipamento\": {{marquesUs18EquipamentoId}},\n  \"idEspaco\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18AvariaEquipId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Avaria criada ABERTA\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"ABERTA\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "04 - Preparacao: colocar em manutencao (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18AvariaEquipId}}/manutencao",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Recurso passou a EM_MANUTENCAO\", function () {",
+                      "        pm.expect(r.estadoRecurso).to.eql(\"EM_MANUTENCAO\");",
+                      "    });",
+                      "    pm.test(\"ID da avaria correto\", function () {",
+                      "        pm.expect(r.idAvaria).to.eql(Number(pm.collectionVariables.get(\"marquesUs18AvariaEquipId\")));",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "05 - US18: confirmar equipamento bloqueado (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/equipamentos/{{marquesUs18EquipamentoId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Equipamento em manutencao\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"EM_MANUTENCAO\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "06 - US18: encerrar avaria equipamento (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18AvariaEquipId}}/encerramento",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Avaria ficou FECHADA\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"FECHADA\");",
+                      "    });",
+                      "    pm.test(\"Data de fecho preenchida\", function () {",
+                      "        pm.expect(r.dataFecho).to.be.a(\"string\").and.not.empty;",
+                      "    });",
+                      "    pm.test(\"Avaria certa encerrada\", function () {",
+                      "        pm.expect(r.id).to.eql(Number(pm.collectionVariables.get(\"marquesUs18AvariaEquipId\")));",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "07 - US18: verificar avaria persistida (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18AvariaEquipId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Fecho gravado na BD\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"FECHADA\");",
+                      "    });",
+                      "    pm.test(\"Data de fecho guardada\", function () {",
+                      "        pm.expect(r.dataFecho).to.be.a(\"string\").and.not.empty;",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "08 - US18: confirmar recurso DISPONIVEL (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/equipamentos/{{marquesUs18EquipamentoId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Equipamento voltou ao servico\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"DISPONIVEL\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "09 - US18: repetir encerramento (409)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18AvariaEquipId}}/encerramento",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\", function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "if (pm.response.code === 409) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Fecho duplicado impedido\", function () {",
+                      "        pm.expect(r.erro).to.eql(\"A avaria ja se encontra fechada\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "10 - US18: avaria inexistente (404)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/9999999999/encerramento",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "if (pm.response.code === 404) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Avaria inexistente devolve 404\", function () {",
+                      "        pm.expect(r.erro).to.include(\"Avaria neo encontrada\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "11 - Preparacao: abrir segunda avaria (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/avarias",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descricao\": \"Primeira de duas avarias simultaneas\",\n  \"idUtilizador\": {{marquesUs18UtilizadorId}},\n  \"idEquipamento\": {{marquesUs18EquipamentoId}},\n  \"idEspaco\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18Avaria2Id\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "12 - Preparacao: abrir terceira avaria (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/avarias",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descricao\": \"Segunda avaria simultanea ainda aberta\",\n  \"idUtilizador\": {{marquesUs18UtilizadorId}},\n  \"idEquipamento\": {{marquesUs18EquipamentoId}},\n  \"idEspaco\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18Avaria3Id\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13 - Preparacao: bloquear recurso (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18Avaria2Id}}/manutencao",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Estado de manutencao\", function () {",
+                      "        pm.expect(r.estadoRecurso).to.eql(\"EM_MANUTENCAO\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "14 - US18: fechar primeira de duas avarias (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18Avaria2Id}}/encerramento",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Avaria 2 fechada\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"FECHADA\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "15 - US18: manter manutencao com outra aberta (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/equipamentos/{{marquesUs18EquipamentoId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Recurso continua bloqueado por outra avaria\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"EM_MANUTENCAO\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "16 - US18: fechar ultima avaria aberta (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18Avaria3Id}}/encerramento",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Ultima avaria fechada\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"FECHADA\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "17 - US18: confirmar desbloqueio final (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/equipamentos/{{marquesUs18EquipamentoId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Recurso libertado depois da ultima avaria\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"DISPONIVEL\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "18 - Preparacao: criar espaco (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/espacos",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"{{marquesUs18NomeEspaco}}\",\n  \"tipo\": \"SALA\",\n  \"descricao\": \"Espaco de teste US18\",\n  \"lotacaoMaxima\": 10,\n  \"horaAbertura\": \"08:00:00\",\n  \"horaFecho\": \"22:00:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18EspacoId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Espaco inicia DESOCUPADO\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"DESOCUPADO\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "19 - Preparacao: abrir avaria espaco (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/avarias",
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descricao\": \"Avaria teste de espaco US18\",\n  \"idUtilizador\": {{marquesUs18UtilizadorId}},\n  \"idEspaco\": {{marquesUs18EspacoId}},\n  \"idEquipamento\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "if (pm.response.code === 201) {",
+                      "    const r = pm.response.json();",
+                      "    pm.collectionVariables.set(\"marquesUs18AvariaEspacoId\", String(r.id));",
+                      "    pm.test(\"ID gerado com sucesso\", function () {",
+                      "        pm.expect(r.id).to.be.a(\"number\");",
+                      "    });",
+                      "    pm.test(\"Avaria do espaco ABERTA\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"ABERTA\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "20 - Preparacao: manutencao do espaco (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18AvariaEspacoId}}/manutencao",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Espaco bloqueado para manutencao\", function () {",
+                      "        pm.expect(r.estadoRecurso).to.eql(\"EM_MANUTENCAO\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "21 - US18: encerrar avaria do espaco (200)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/avarias/{{marquesUs18AvariaEspacoId}}/encerramento",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Avaria do espaco FECHADA\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"FECHADA\");",
+                      "    });",
+                      "    pm.test(\"Data de fecho preenchida\", function () {",
+                      "        pm.expect(r.dataFecho).to.be.a(\"string\").and.not.empty;",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22 - US18: espaco volta a DESOCUPADO (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/espacos/{{marquesUs18EspacoId}}",
+                "description": ""
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "if (pm.response.code === 200) {",
+                      "    const r = pm.response.json();",
+                      "",
+                      "    pm.test(\"Espaco voltou ao servico\", function () {",
+                      "        pm.expect(r.estado).to.eql(\"DESOCUPADO\");",
+                      "    });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "Testes de validação",
@@ -1010,8 +3443,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8080",
-      "description": "Endereco local da API Spring Boot. Ajustar se a porta for diferente."
+      "value": "http://localhost:8080"
     },
     {
       "key": "idEquipamentoTeste",
