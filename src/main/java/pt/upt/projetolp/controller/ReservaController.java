@@ -1,6 +1,5 @@
 package pt.upt.projetolp.controller;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -11,7 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.persistence.EntityNotFoundException;
 
 import pt.upt.projetolp.service.ReservaService;
-import pt.upt.projetolp.service.ReservaService.ReservaDados;
+import pt.upt.projetolp.dto.ReservaPedidoDTO;
+import pt.upt.projetolp.dto.ReservaDadosDTO;
 
 @RestController
 @RequestMapping("/api/reservas")
@@ -25,31 +25,31 @@ public class ReservaController {
 
     // Listar reservas ativas
     @GetMapping
-    public List<ReservaDados> listarReservas() {
+    public List<ReservaDadosDTO> listarReservas() {
 
         return reservaService.listarReservas();
     }
 
     // Listar todas as reservas
     @GetMapping("/todas")
-    public List<ReservaDados> listarTodasReservas() {
+    public List<ReservaDadosDTO> listarTodasReservas() {
 
         return reservaService.listarTodasReservas();
     }
 
     // Obter reserva por ID
     @GetMapping("/{id}")
-    public ReservaDados obterReserva(@PathVariable("id") Long id) {
+    public ReservaDadosDTO obterReserva(@PathVariable("id") Long id) {
 
         return reservaService.obterReserva(id);
     }
 
     // Criar reserva
     @PostMapping
-    public ResponseEntity<ReservaDados> criarReserva(
-            @RequestBody ReservaPedido pedido) {
+    public ResponseEntity<ReservaDadosDTO> criarReserva(
+            @RequestBody ReservaPedidoDTO pedido) {
 
-        ReservaDados reserva = reservaService.criarReserva(
+        ReservaDadosDTO reserva = reservaService.criarReserva(
                 pedido.idUtilizador(),
                 pedido.idEspaco(),
                 pedido.idsEquipamentos(),
@@ -61,11 +61,11 @@ public class ReservaController {
 
     // Atualizar reserva
     @PutMapping("/{id}")
-    public ResponseEntity<ReservaDados> atualizarReserva(
+    public ResponseEntity<ReservaDadosDTO> atualizarReserva(
             @PathVariable("id") Long id,
-            @RequestBody ReservaPedido pedido) {
+            @RequestBody ReservaPedidoDTO pedido) {
 
-        ReservaDados reserva = reservaService.atualizarReserva(
+        ReservaDadosDTO reserva = reservaService.atualizarReserva(
                 id,
                 pedido.idUtilizador(),
                 pedido.idEspaco(),
@@ -88,7 +88,7 @@ public class ReservaController {
 
     // US10 - Reatribuir reserva
     @PostMapping("/{id}/reatribuicao")
-    public ResponseEntity<ReservaDados> reatribuirReserva(
+    public ResponseEntity<ReservaDadosDTO> reatribuirReserva(
             @PathVariable("id") Long id) {
 
         return ResponseEntity.ok(
@@ -99,20 +99,11 @@ public class ReservaController {
 
 	 // US15 - Listar devolucoes em atraso
 	 @GetMapping("/atrasos")
-	 public List<ReservaDados> listarDevolucoesEmAtraso() {
+	 public List<ReservaDadosDTO> listarDevolucoesEmAtraso() {
 	
 	     return reservaService.listarDevolucoesEmAtraso();
 	 }
 
-
-    // Dados recebidos no pedido
-    public record ReservaPedido(
-            Long idUtilizador,
-            Long idEspaco,
-            List<Long> idsEquipamentos,
-            LocalDateTime dataInicio,
-            LocalDateTime dataFim) {
-    }
 
     // Tratar dados invalidos
     @ExceptionHandler(IllegalArgumentException.class)
@@ -143,7 +134,7 @@ public class ReservaController {
     
 	// US11 - Anular reserva por nao comparencia
 	@PostMapping("/{id}/nao-comparencia")
-	public ResponseEntity<ReservaDados> anularPorNaoComparencia(@PathVariable("id") Long id) {
+	public ResponseEntity<ReservaDadosDTO> anularPorNaoComparencia(@PathVariable("id") Long id) {
 
 		return ResponseEntity.ok(reservaService.anularPorNaoComparencia(id));
 	}
