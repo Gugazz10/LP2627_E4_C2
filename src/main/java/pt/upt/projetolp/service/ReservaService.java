@@ -14,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.PersistenceContext;
 
+import pt.upt.projetolp.dto.ReservaDadosDTO;
 import pt.upt.projetolp.entity.Equipamento;
 import pt.upt.projetolp.entity.Espaco;
 import pt.upt.projetolp.entity.Reserva;
@@ -41,7 +42,7 @@ public class ReservaService {
     }
     
     // Criar reserva
-    public ReservaDados criarReserva(Long idUtilizador,
+    public ReservaDadosDTO criarReserva(Long idUtilizador,
             Long idEspaco, List<Long> idsEquipamentos,
             LocalDateTime inicio, LocalDateTime fim) {
 
@@ -64,7 +65,7 @@ public class ReservaService {
 
     // Listar reservas ativas
     @Transactional(readOnly = true)
-    public List<ReservaDados> listarReservas() {
+    public List<ReservaDadosDTO> listarReservas() {
 
         return reservaRepository.findByEstado("ATIVA")
                 .stream()
@@ -75,7 +76,7 @@ public class ReservaService {
 
     // Listar todas as reservas
     @Transactional(readOnly = true)
-    public List<ReservaDados> listarTodasReservas() {
+    public List<ReservaDadosDTO> listarTodasReservas() {
 
         return reservaRepository.findAll(Sort.by("id"))
                 .stream()
@@ -85,13 +86,13 @@ public class ReservaService {
 
     // Obter reserva por ID
     @Transactional(readOnly = true)
-    public ReservaDados obterReserva(Long id) {
+    public ReservaDadosDTO obterReserva(Long id) {
 
         return converterDados(procurarReserva(id));
     }
 
     // Atualizar reserva
-    public ReservaDados atualizarReserva(Long id,
+    public ReservaDadosDTO atualizarReserva(Long id,
             Long idUtilizador, Long idEspaco,
             List<Long> idsEquipamentos,
             LocalDateTime inicio, LocalDateTime fim) {
@@ -152,7 +153,7 @@ public class ReservaService {
     }
 
     // Cancelar reserva
-    public ReservaDados cancelarReserva(Long id) {
+    public ReservaDadosDTO cancelarReserva(Long id) {
 
         Reserva reserva = procurarReserva(id);
 
@@ -169,7 +170,7 @@ public class ReservaService {
     
 
     // US10 - Reatribuir reserva
-    public ReservaDados reatribuirReserva(Long idReserva) {
+    public ReservaDadosDTO reatribuirReserva(Long idReserva) {
 
         Reserva reserva = procurarReserva(idReserva);
 
@@ -329,7 +330,7 @@ public class ReservaService {
 
 	 // US15 - Identificar devolucoes em atraso
 	 @Transactional(readOnly = true)
-	 public List<ReservaDados> listarDevolucoesEmAtraso() {
+	 public List<ReservaDadosDTO> listarDevolucoesEmAtraso() {
 	
 	     LocalDateTime agora = LocalDateTime.now();
 	
@@ -508,22 +509,10 @@ public class ReservaService {
                 && reserva.getDataFim().isAfter(inicio);
     }
 
-    // Dados da reserva para a API
-    public record ReservaDados(
-            Long id,
-            LocalDateTime dataInicio,
-            LocalDateTime dataFim,
-            String estado,
-            String motivoCancelamento,
-            Long idUtilizador,
-            Long idEspaco,
-            List<Long> idsEquipamentos) {
-    }
-
     // Converter reserva para DTO
-    private ReservaDados converterDados(Reserva reserva) {
+    private ReservaDadosDTO converterDados(Reserva reserva) {
 
-        return new ReservaDados(
+        return new ReservaDadosDTO(
                 reserva.getId(),
                 reserva.getDataInicio(),
                 reserva.getDataFim(),
@@ -538,7 +527,7 @@ public class ReservaService {
     }
 
 	// US11 anular por n comparencia
-	public ReservaDados anularPorNaoComparencia(Long id) {
+	public ReservaDadosDTO anularPorNaoComparencia(Long id) {
 
 		Reserva reserva = procurarReserva(id);
 

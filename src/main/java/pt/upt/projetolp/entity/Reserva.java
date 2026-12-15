@@ -45,14 +45,6 @@ public class Reserva {
 
 	public Reserva(LocalDateTime dataInicio, LocalDateTime dataFim, Utilizador utilizador, Espaco espaco) {
 
-		if (dataInicio == null || dataFim == null || !dataInicio.isBefore(dataFim)) {
-			throw new IllegalArgumentException("Datas da reserva invalidas.");
-		}
-
-		if (utilizador == null) {
-			throw new IllegalArgumentException("Utilizador obrigatorio.");
-		}
-
 		this.dataInicio = dataInicio;
 		this.dataFim = dataFim;
 		this.utilizador = utilizador;
@@ -96,35 +88,17 @@ public class Reserva {
 	
 	public void setDatas(LocalDateTime inicio, LocalDateTime fim) {
 
-		if (inicio == null || fim == null || !inicio.isBefore(fim)) {
-			throw new IllegalArgumentException("Datas da reserva invalidas.");
-		}
-
 		this.dataInicio = inicio;
 		this.dataFim = fim;
 	}
 
 	public void setEstado(String estado) {
 	
-	    if (!"ATIVA".equals(estado)
-	            && !"CANCELADA".equals(estado)
-	            && !"EM_UTILIZACAO".equals(estado)
-	            && !"CONCLUIDA".equals(estado)
-	            && !"EM_ATRASO".equals(estado)
-                && !"EM_CONFLITO".equals(estado)){
-	
-	        throw new IllegalArgumentException("Estado da reserva invalido.");
-	    }
-	
 	    this.estado = estado;
 	}
 
 
 	public void setUtilizador(Utilizador utilizador) {
-
-		if (utilizador == null) {
-			throw new IllegalArgumentException("Utilizador obrigatorio.");
-		}
 
 		this.utilizador = utilizador;
 	}
@@ -136,10 +110,6 @@ public class Reserva {
 
 
 	public void addEquipamento(Equipamento equipamento) {
-
-		if (equipamento == null) {
-			throw new IllegalArgumentException("Equipamento invalido.");
-		}
 
 		if (!equipamentos.contains(equipamento)) {
 			equipamentos.add(equipamento);
@@ -153,10 +123,6 @@ public class Reserva {
 
 
 	public void setEquipamentos(List<Equipamento> novos) {
-
-		if (novos == null) {
-			throw new IllegalArgumentException("Lista de equipamentos invalida.");
-		}
 
 		for (Equipamento equipamento : new ArrayList<>(equipamentos)) {
 
