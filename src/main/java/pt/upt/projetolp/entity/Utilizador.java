@@ -35,10 +35,6 @@ public class Utilizador {
 
 	public Utilizador(String nome, String email, String tipo) {
 
-		if (nome == null || nome.isBlank() || email == null || email.isBlank() || tipo == null || tipo.isBlank()) {
-
-			throw new IllegalArgumentException("Nome, email e tipo sao obrigatorios!");
-		}
 
 		this.nome = nome;
 		this.email = email;
@@ -76,37 +72,27 @@ public class Utilizador {
 
 	public void setNome(String nome) {
 
-		if (nome == null || nome.isBlank()) {
-			throw new IllegalArgumentException("Nome invalido!");
-		}
 
 		this.nome = nome;
 	}
 
 	public void setEmail(String email) {
 
-		if (email == null || email.isBlank()) {
-			throw new IllegalArgumentException("Email invalido!");
-		}
+
 
 		this.email = email;
 	}
 
 	public void setTipo(String tipo) {
 
-		if (tipo == null || tipo.isBlank()) {
-			throw new IllegalArgumentException("Tipo invalido!");
-		}
+
 
 		this.tipo = tipo;
 	}
 
 	public void setEstado(String estado) {
 
-		if (!"ATIVO".equals(estado) && !"INATIVO".equals(estado)) {
 
-			throw new IllegalArgumentException("Estado invalido!");
-		}
 
 		this.estado = estado;
 	}

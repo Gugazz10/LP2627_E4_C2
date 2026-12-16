@@ -37,21 +37,7 @@ public class Avaria {
 
     public Avaria(){}
 
-    public Avaria(String descricao, Espaco espaco, Equipamento equipamento, Utilizador utilizador){
-        if (descricao == null || descricao.isBlank()) {
-            throw new IllegalArgumentException("Descricao obrigatoria");
-        }
-
-        if (utilizador == null) {
-            throw new IllegalArgumentException("Utilizador obrigatorio");
-        }
-
-
-        if ((espaco == null && equipamento == null)
-                || (espaco != null && equipamento != null)) {
-            throw new IllegalArgumentException("Indique um espaco ou um equipamento");
-        }
-
+    public Avaria(String descricao, Espaco espaco, Equipamento equipamento, Utilizador utilizador) {
         this.descricao = descricao;
         this.espaco = espaco;
         this.equipamento = equipamento;
@@ -95,9 +81,6 @@ public class Avaria {
 
 
     public void setEstado(String estado) {
-        if (!"ABERTA".equals(estado) && !"FECHADA".equals(estado)){
-            throw new IllegalArgumentException("Estado invalido");
-        }
         this.estado = estado;
     }
 

@@ -4,15 +4,14 @@ import java.net.URI;
 import java.util.List;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import pt.upt.projetolp.dto.AvariaDadosDTO;
+import pt.upt.projetolp.dto.AvariaPedidoDTO;
+import pt.upt.projetolp.dto.ManutencaoDadosDTO;
 import pt.upt.projetolp.service.AvariaService;
-import pt.upt.projetolp.service.AvariaService.AvariaDados;
-import pt.upt.projetolp.service.AvariaService.ManutencaoDados;
 
 @RestController
 @RequestMapping("/api/avarias")
@@ -25,19 +24,20 @@ public class AvariaController {
     }
 
     @GetMapping
-    public List<AvariaDados> listar() {
+    public List<AvariaDadosDTO> listar() {
         return avariaService.listar();
     }
 
     @GetMapping("/{id}")
-    public AvariaDados procurar(@PathVariable Long id) {
+    public AvariaDadosDTO procurar(@PathVariable Long id) {
         return avariaService.procurar(id);
     }
 
-    @PostMapping
-    public ResponseEntity<AvariaDados> registrar(@Valid @RequestBody AvariaPedido pedido) {
 
-        AvariaDados criada = avariaService.registrar(
+    @PostMapping
+    public ResponseEntity<AvariaDadosDTO> registrar(@Valid @RequestBody AvariaPedidoDTO pedido) {
+
+        AvariaDadosDTO criada = avariaService.registrar(
                 pedido.descricao(),
                 pedido.idUtilizador(),
                 pedido.idEspaco(),
@@ -48,23 +48,15 @@ public class AvariaController {
         return ResponseEntity.created(location).body(criada);
     }
 
+
     @PostMapping("/{id}/manutencao")
-    public ManutencaoDados colocarEmManutencao (@PathVariable Long id){
+    public ManutencaoDadosDTO colocarEmManutencao(@PathVariable Long id) {
         return avariaService.colocarEmManutencao(id);
     }
 
 
-    public record AvariaPedido(
-            @NotBlank(message = "Descricao obrigatoria") String descricao,
-            @NotNull(message = "Utilizador obrigatorio") Long idUtilizador,
-            Long idEspaco,
-            Long idEquipamento) {
+    @PostMapping("/{id}/encerramento")
+    public ResponseEntity<AvariaDadosDTO> encerrarAvaria(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(avariaService.encerrarAvaria(id));
     }
-    // US18 encerrar avaria
-	@PostMapping("/{id}/encerramento")
-	public ResponseEntity<AvariaDados> encerrarAvaria(@PathVariable("id") Long id) {
-
-		return ResponseEntity.ok(avariaService.encerrarAvaria(id));
-	}
-
 }
